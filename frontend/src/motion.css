@@ -1,0 +1,49 @@
+/*
+ * Microinteractions. Each one answers something: that was pressed, that worked, this changed, there is more below.
+ * Nothing here loops. The reduced-motion rule in style.css switches all of it off.
+ */
+
+/* Pressed, and what is under the pointer. */
+button,select,summary,input,textarea { transition:background-color .15s,border-color .15s,color .15s,opacity .15s,transform .1s,box-shadow .15s; }
+button:active:not(:disabled) { transform:scale(.96); }
+.list li { transition:background-color .15s; }
+.list li:hover { background:var(--raised); }
+.list .icon-button:hover:not(:disabled) { color:var(--text); }
+.list .icon-button[aria-label^=Delete]:hover:not(:disabled) { color:var(--danger); }
+input[type=checkbox]:active { transform:scale(.85); }
+
+/* Writing: the box lights up, and the send button wakes when there is something to send. */
+.composer textarea:focus { border-color:var(--a); box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 25%,transparent); }
+.composer .icon { transition:transform .2s; }
+.composer .primary:not(:disabled):hover .icon { transform:translate(2px,-2px); }
+.composer .primary:not(:disabled) { animation:pop .25s ease-out; }
+
+/* Something arrived or changed. */
+.question,.team-line span,.notice,.oops { animation:rise .25s ease-out; }
+.node .chip,.debug-total,.studio .chip,[role=status].muted,.row .error { animation:pop .3s ease-out; }
+.list li.moved { animation:landed 1.2s ease-out; }
+dialog[open] { animation:rise .2s ease-out; }
+
+/* Copy a reply. It stays out of the way until the reply is pointed at. */
+.reply > header .copy { margin-left:auto; gap:4px; font-size:12px; opacity:0; }
+.reply > header .copy .icon { width:15px; height:15px; }
+.reply:hover .copy,.copy:focus-visible,.copy[data-done] { opacity:1; }
+.copy[data-done] { color:var(--b); }
+@media (hover:none) { .reply > header .copy { opacity:.7; } }
+
+/* Folders open and close. */
+.folder summary::after { content:'›'; font-size:16px; line-height:1; transition:transform .15s; }
+.folder[open] summary::after { transform:rotate(90deg); }
+.folder[open] ul { animation:rise .2s ease-out; }
+
+/* Back to the newest message, after scrolling up. */
+.thread { position:relative; }
+.latest-anchor { position:relative; height:0; z-index:2; }
+.latest { position:absolute; bottom:6px; left:50%; translate:-50% 0; border-radius:99px; font-size:12px; padding:6px 14px; box-shadow:0 4px 16px #0008; animation:rise .2s ease-out; }
+
+/* The raccoon notices you. */
+.hero-raccoon,.logo { transition:transform .25s cubic-bezier(.3,1.6,.6,1); }
+.hero-raccoon:hover,.brand:hover .logo { transform:rotate(-6deg) scale(1.06); }
+
+@keyframes pop { 50% { transform:scale(1.08); } }
+@keyframes landed { from,30% { background:color-mix(in srgb,var(--a) 35%,transparent); } }

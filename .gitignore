@@ -1,0 +1,22 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.env
+
+# Frontend
+node_modules/
+frontend/dist/
+.pytest_cache/
+
+# Local app data
+data/
+# May contain server credentials
+mcp/

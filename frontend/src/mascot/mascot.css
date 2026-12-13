@@ -1,0 +1,13 @@
+.raccoon { display:block; flex:none; overflow:visible; }
+.raccoon.portrait { overflow:hidden; }
+.raccoon .head { transform-origin:50% 90%; }
+.raccoon[data-mood=idle] .eyes { transform-origin:50px 45px; animation:raccoon-blink 4s infinite; }
+.raccoon[data-mood=thinking] .head { animation:raccoon-tilt 2.4s ease-in-out infinite; }
+.raccoon[data-mood=working] .head { animation:raccoon-bob .7s ease-in-out infinite; }
+.raccoon[data-mood=working] .pupil { animation:raccoon-scan 1s ease-in-out infinite alternate; }
+.raccoon .zzz { animation:raccoon-doze 2.4s ease-in-out infinite; }
+@keyframes raccoon-blink { 0%,92%,100% { transform:scaleY(1); } 96% { transform:scaleY(.1); } }
+@keyframes raccoon-tilt { 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
+@keyframes raccoon-bob { 50% { transform:translateY(-5px); } }
+@keyframes raccoon-scan { from { transform:translateX(-2.5px); } to { transform:translateX(2.5px); } }
+@keyframes raccoon-doze { 50% { opacity:.3; transform:translateY(-5px); } }

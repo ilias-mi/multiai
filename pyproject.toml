@@ -1,0 +1,45 @@
+[project]
+name = "multiai"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "ag-ui-protocol>=1.0.0",
+    "fastapi>=0.168.0",
+    "fastmcp-slim[client]>=4.2.5",
+    "httpx2>=2.18",
+    "logfire>=6.2",
+    "opentelemetry-instrumentation-fastapi>=0.66b0",
+    "pydantic-ai>=2.81",
+    "pydantic-monty>=1.7",
+    "pydantic-settings>=2.16",
+    "pyyaml>=6.0.4",
+    "uvicorn>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "fastmcp-slim[client,server]>=4.2.5",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "tests"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC"]
+
+[tool.pyright]
+include = ["multiai", "main.py"]
