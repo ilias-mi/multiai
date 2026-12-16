@@ -2,7 +2,7 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ModelRequest, ToolReturnPart
+from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, ToolCallPart, ToolReturnPart, UserPromptPart
 from pydantic_ai.models.function import DeltaToolCall, FunctionModel
 
 from multiai.api.app import create_app
@@ -14,15 +14,26 @@ class FakeModel:
 
     def __init__(self):
         self.calls = []  # (instructions, tool names)
+        self.prompts = []  # (instructions, the user prompt of that run)
+        self.results = []  # (tool name, what it returned to the model)
         self.script = {}  # marker found in the instructions -> list of replies, one per model request
 
     def reply(self, marker, *replies):
-        """A reply is a string, or ('tool_name', arguments)."""
+        """A reply is a string, or ('tool_name', arguments), or a function returning one, called on each use.
+
+        For structured output, a name that is not a tool picks the output type by its name, e.g. ('Plan', {...}).
+        """
         self.script[marker] = list(replies)
 
     async def stream(self, messages, info):
         instructions = info.instructions or ''
-        self.calls.append((instructions, [t.name for t in info.function_tools]))
+        tools = [t.name for t in info.function_tools]
+        self.calls.append((instructions, tools))
+        prompts = (p.content for m in messages if isinstance(m, ModelRequest) for p in m.parts
+                   if isinstance(p, UserPromptPart))  # fmt: skip
+        self.prompts.append((instructions, next(prompts, '')))
+        if isinstance(messages[-1], ModelRequest):
+            self.results += [(p.tool_name, p.content) for p in messages[-1].parts if isinstance(p, ToolReturnPart)]
         step = sum(
             1 for m in messages if isinstance(m, ModelRequest) and any(isinstance(p, ToolReturnPart) for p in m.parts)
         )
@@ -32,18 +43,35 @@ class FakeModel:
                 break
         else:
             reply = 'ok'
-        if info.output_tools:  # The Studio builder.
-            text = json.dumps(reply[1])
-            yield {0: DeltaToolCall(name=info.output_tools[0].name, json_args=text[:40])}
-            yield {0: DeltaToolCall(json_args=text[40:])}
-        elif isinstance(reply, tuple):
+        if callable(reply):
+            reply = reply()
+        if isinstance(reply, tuple) and (reply[0] in tools or not info.output_tools):
             yield {0: DeltaToolCall(name=reply[0], json_args=json.dumps(reply[1]), tool_call_id=f'call-{step}')}
+        elif info.output_tools:  # Structured output, as from the Studio builder.
+            text = json.dumps(reply[1])
+            outputs = [t.name for t in info.output_tools]
+            name = next((t for t in outputs if t.endswith(f'_{reply[0]}')), outputs[0])
+            yield {0: DeltaToolCall(name=name, json_args=text[:40])}
+            yield {0: DeltaToolCall(json_args=text[40:])}
         else:
             yield reply[:2]
             yield reply[2:]
 
+    async def request(self, messages, info):
+        """The same reply, not streamed."""
+        text, call = '', {'tool_name': '', 'args': '', 'tool_call_id': None}
+        async for chunk in self.stream(messages, info):
+            if isinstance(chunk, str):
+                text += chunk
+            else:
+                delta = chunk[0]
+                call['tool_name'] = delta.name or call['tool_name']
+                call['args'] += delta.json_args or ''
+                call['tool_call_id'] = delta.tool_call_id or call['tool_call_id']
+        return ModelResponse(parts=[ToolCallPart(**call) if call['tool_name'] else TextPart(text)])
+
     def model(self, name, effort):
-        return FunctionModel(stream_function=self.stream, model_name=name)
+        return FunctionModel(self.request, stream_function=self.stream, model_name=name)
 
 
 @pytest.fixture

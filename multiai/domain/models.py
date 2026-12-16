@@ -129,6 +129,93 @@ class AppSettings(BaseModel):
     effort: Literal['low', 'medium', 'high'] = 'low'
 
 
+class RequestStatus(StrEnum):
+    QUEUED = 'queued'  # Waiting for the assistant to be free.
+    WORKING = 'working'
+    NEEDS_INPUT = 'needs_input'  # The requester has questions to answer.
+    READY = 'ready'  # A draft to try: the requester saves it or reviews it.
+    SAVED = 'saved'
+    FAILED = 'failed'
+    CANCELLED = 'cancelled'
+
+
+ACTIVE = (RequestStatus.QUEUED, RequestStatus.WORKING)
+
+
+class Finding(BaseModel):
+    """Something the assistant found out itself instead of asking."""
+
+    question: str = Field(min_length=1, max_length=500)
+    answer: str = Field(min_length=1, max_length=2_000)
+    source: str = Field(
+        min_length=1, max_length=300, description='How you found out, e.g. \'ran "joker" with "Tell me a joke"\'.'
+    )
+
+
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=500, description='Plain, friendly language for a non-expert.')
+    options: list[str] = Field(
+        default_factory=list, max_length=4, description='Likely answers to pick from, the one you recommend first.'
+    )
+    answer: str = ''
+
+
+class Plan(BaseModel):
+    """What the assistant will make, what is settled, and what it still has to ask."""
+
+    kind: Literal[Kind.SKILL, Kind.AGENT] = Field(
+        description='skills: instructions an existing agent follows. agents: a new member of the team.'
+    )
+    summary: str = Field(min_length=1, max_length=300, description='One sentence: what it is and what it does.')
+    agent: str | None = Field(
+        default=None, description='For a skill: the existing agent that will follow it. Empty if none fits.'
+    )
+    settled: list[str] = Field(
+        default_factory=list,
+        description='Everything decided so far, from the request, the answers and your findings. Complete enough '
+        'to write it from.',
+    )
+    findings: list[Finding] = Field(default_factory=list, description='Open points you settled yourself, and how.')
+    questions: list[Question] = Field(
+        default_factory=list, max_length=4, description='For the requester. Empty when it can be written.'
+    )
+
+
+class Review(BaseModel):
+    """What the requester thought of a draft, with what they tried."""
+
+    feedback: str
+    tried: str = ''  # Their test conversation.
+
+
+Step = Literal['request', 'plan', 'look', 'run', 'question', 'answer', 'write', 'review', 'save', 'error']
+
+
+class Progress(BaseModel):
+    at: datetime
+    step: Step
+    message: str
+    detail: str = ''  # More to read, e.g. what an agent answered.
+
+
+class CreationRequest(BaseModel):
+    """Someone's wish for a new skill or agent, and the work of the Studio assistant on it."""
+
+    id: str
+    requester: str
+    text: str
+    status: RequestStatus = RequestStatus.QUEUED
+    created_at: datetime
+    updated_at: datetime
+    plan: Plan | None = None
+    answered: list[Question] = Field(default_factory=list)  # Earlier questions, with the requester's answers.
+    rounds: int = 0  # Rounds of questions since the last draft.
+    draft: dict[str, Any] | None = None  # Of the kind in `plan`.
+    reviews: list[Review] = Field(default_factory=list)
+    saved: str | None = None  # The name it was saved under.
+    log: list[Progress] = Field(default_factory=list)
+
+
 class ChatMessage(BaseModel):
     role: Literal['user', 'assistant']
     agent: str | None = None

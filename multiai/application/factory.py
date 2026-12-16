@@ -25,8 +25,13 @@ class AgentFactory:
         catalog: models.Catalog,
         settings: models.AppSettings,
         emit: events.Emit,
+        *,
+        read_only: bool = False,
     ) -> AsyncIterator[PydanticAgent[Any, str]]:
-        """The agent with its tools connected. A tool that cannot be reached is left out and reported."""
+        """The agent with its tools connected. A tool that cannot be reached is left out and reported.
+
+        With `read_only`, tools that could change something are left out.
+        """
         instructions = spec.instructions
         on_demand: list[Capability[Any]] = []
         for skill in catalog.used_by(spec, 'skills'):
@@ -49,7 +54,7 @@ class AgentFactory:
             for factory in self.toolsets:
                 for item in catalog.used_by(spec, factory.reference):
                     try:
-                        connected.append(await stack.enter_async_context(factory.open(item)))
+                        connected.append(await stack.enter_async_context(factory.open(item, read_only=read_only)))
                     except Exception as error:
                         log.warning('Cannot open %s for agent %s', item.name, spec.name, exc_info=True)
                         emit(events.Notice(f'{spec.name} runs without "{item.name}": {error}'))

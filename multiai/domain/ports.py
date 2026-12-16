@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from pydantic_ai.models import Model
 from pydantic_ai.toolsets import AbstractToolset
 
-from .models import AppSettings, Catalog, ChatMessage, Conversation, Kind, McpServer, Named, Tool
+from .models import AppSettings, Catalog, ChatMessage, Conversation, CreationRequest, Kind, McpServer, Named, Tool
 
 
 class CatalogRepository(Protocol):
@@ -41,6 +41,18 @@ class ConversationRepository(Protocol):
     async def delete_all(self) -> None: ...
 
 
+class RequestRepository(Protocol):
+    async def get(self, id: str) -> CreationRequest | None: ...
+    async def save(self, request: CreationRequest) -> None: ...
+    async def of(self, requester: str) -> list[CreationRequest]:
+        """Newest first."""
+        ...
+
+    async def active(self) -> list[CreationRequest]:
+        """Those a builder was working on or waiting for, e.g. when the app stopped."""
+        ...
+
+
 class ModelProvider(Protocol):
     def model(self, name: str, effort: str) -> Model: ...
 
@@ -50,7 +62,9 @@ class ToolsetFactory(Protocol):
 
     reference: str
 
-    def open(self, item: Any) -> AbstractAsyncContextManager[AbstractToolset[Any]]: ...
+    def open(self, item: Any, *, read_only: bool = False) -> AbstractAsyncContextManager[AbstractToolset[Any]]:
+        """With `read_only`, only the tools that cannot change anything."""
+        ...
 
 
 class ToolRun(BaseModel):

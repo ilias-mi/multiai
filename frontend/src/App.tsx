@@ -7,6 +7,9 @@ import { greeting } from './greetings';
 import { Icon } from './icons';
 import { moodOf } from './mascot/mood';
 import { Raccoon } from './mascot/Raccoon';
+import { RequestList } from './requests/RequestList';
+import { Requests } from './requests/Requests';
+import { useRequests, waiting } from './requests/useRequests';
 import { Settings } from './Settings';
 import { Studio, type Target } from './Studio';
 import { Orb } from './Orb';
@@ -24,7 +27,7 @@ type Drawer = 'library' | 'activity' | null;
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
   const [threadId, setThreadId] = useState(() => localStorage.getItem(LAST) ?? uid());
-  const [view, setView] = useState<'chat' | 'studio'>('chat');
+  const [view, setView] = useState<'chat' | 'requests' | 'studio'>('chat');
   const [drawer, setDrawer] = useState<Drawer>(null); // Only used where the side panels do not fit.
   const [kind, setKind] = useState<Kind>('agents');
   const [target, setTarget] = useState<Target>({ kind: 'agents', name: null, key: 0 });
@@ -32,6 +35,9 @@ export function App() {
   const [inspected, setInspected] = useState<string | null>(null); // null follows the latest turn.
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
+  const [requestId, setRequestId] = useState<string | null>(null); // null: a new request.
+  const { requests, update: updateRequest } = useRequests(setError);
+  const forYou = requests.filter(waiting).length;
   const chat = useTurns();
   const ask = useAsk();
   const { setDefault } = useTheme();
@@ -137,9 +143,16 @@ export function App() {
             <Icon name="close" />
           </button>
         </div>
-        <div className="segmented">
+        <div className="segmented views">
           <button className={view === 'chat' ? 'on' : ''} onClick={() => { setView('chat'); setDrawer(null); }}>
             <Icon name="chat" /> Chat
+          </button>
+          <button className={view === 'requests' ? 'on' : ''} onClick={() => { setView('requests'); setDrawer(null); }}>
+            <span className="with-badge">
+              <Icon name="spark" />
+              {forYou > 0 && <span className="badge" title={`${forYou} waiting for you`}>{forYou}</span>}
+            </span>
+            Assistant
           </button>
           <button className={view === 'studio' ? 'on' : ''} onClick={() => { setView('studio'); setDrawer(null); }}>
             <Icon name="wand" /> Studio
@@ -160,6 +173,13 @@ export function App() {
               onDelete={remove}
               onDeleteAll={removeAll}
             />
+          </>
+        ) : view === 'requests' ? (
+          <>
+            <button className="primary" onClick={() => { setRequestId(null); setDrawer(null); }}>
+              <Icon name="plus" /> New request
+            </button>
+            <RequestList requests={requests} current={requestId} onOpen={(id) => { setRequestId(id); setDrawer(null); }} />
           </>
         ) : (
           <>
@@ -208,7 +228,7 @@ export function App() {
               </button>
             </>
           ) : (
-            <strong>Studio</strong>
+            <strong>{view === 'studio' ? 'Studio' : 'Studio assistant'}</strong>
           )}
         </header>
         {/* Both stay mounted, so switching views loses neither the chat nor a draft. */}
@@ -232,6 +252,23 @@ export function App() {
             }
           />
         </div>
+        {state && (
+          <Requests
+            hidden={view !== 'requests'}
+            state={state}
+            request={requests.find((r) => r.id === requestId) ?? null}
+            onChange={(r) => {
+              updateRequest(r);
+              setRequestId(r.id);
+            }}
+            onSaved={refresh}
+            onOpenInStudio={async (of, name) => {
+              if (!(await load(of, name))) return;
+              setKind(of);
+              setView('studio');
+            }}
+          />
+        )}
         {state && (
           <Studio
             key={target.key}

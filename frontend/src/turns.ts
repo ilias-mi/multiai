@@ -120,6 +120,12 @@ const close = (turn: Turn): Turn => ({
   runs: turn.runs.map((r) => (r.status === 'running' ? { ...r, status: 'stopped', ended: Date.now() } : r)),
 });
 
+export type Chat = ReturnType<typeof useTurns>;
+
+/** The turns as plain text, e.g. to tell someone what was tried. */
+export const asText = (turns: Turn[]) =>
+  turns.map((t) => [`User: ${t.question}`, ...t.replies.map((r) => `${r.agent}: ${r.content}`)].join('\n')).join('\n\n');
+
 export function useTurns() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [running, setRunning] = useState(false);

@@ -13,6 +13,7 @@ const PATHS = {
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   folder: 'M3 6h6l2 2h10v11H3z',
   gear: 'M4 8h10M18 8h2M4 16h2M10 16h10M14 6v4M6 14v4',
+  spark: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z',
 };
 
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => (

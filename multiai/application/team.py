@@ -39,6 +39,7 @@ class Turn:
     settings: models.AppSettings
     emit: events.Emit
     replies: list[Reply] = field(default_factory=list)
+    read_only: bool = False  # Agents get only the tools that cannot change anything.
     delegated: int = 0
     hidden: int = 0  # Delegations whose result the coordinator still has to pass on.
 
@@ -67,9 +68,10 @@ class Team:
         emit: events.Emit,
         target: str = models.COORDINATOR,
         replies: list[Reply] | None = None,
+        read_only: bool = False,
     ) -> list[Reply]:
         """Answer `message`. `replies` is filled as work completes, so a cancelled turn keeps what finished."""
-        turn = Turn(catalog, settings, emit, replies if replies is not None else [])
+        turn = Turn(catalog, settings, emit, replies if replies is not None else [], read_only=read_only)
         if target != models.COORDINATOR:
             spec = catalog.get(models.Kind.AGENT, target)
             if spec is None or not spec.enabled:
@@ -163,10 +165,9 @@ class Team:
             turn.emit(event)
 
         try:
-            async with self.factory.open(spec, turn.catalog, turn.settings, turn.emit) as agent:
-                text = await run_agent(
-                    agent, task, invocation=invocation, visible=visible, emit=emit, history=history
-                )
+            opened = self.factory.open(spec, turn.catalog, turn.settings, turn.emit, read_only=turn.read_only)
+            async with opened as agent:
+                text = await run_agent(agent, task, invocation=invocation, visible=visible, emit=emit, history=history)
         except Exception as error:
             log.exception('Agent %s failed', spec.name)
             turn.emit(events.AgentFailed(invocation, spec.name, str(error)))

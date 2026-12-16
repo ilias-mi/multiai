@@ -54,6 +54,39 @@ export interface StoredMessage {
   trace?: any[];
 }
 
+export type RequestStatus = 'queued' | 'working' | 'needs_input' | 'ready' | 'saved' | 'failed' | 'cancelled';
+
+export interface Question {
+  question: string;
+  options: string[];
+  answer: string;
+}
+
+/** What the Studio assistant will make, what is settled, and what it still asks. */
+export interface Plan {
+  kind: 'agents' | 'skills';
+  summary: string;
+  agent: string | null;
+  settled: string[];
+  findings: { question: string; answer: string; source: string }[];
+  questions: Question[];
+}
+
+/** Someone's wish for a new skill or agent, and the Studio assistant's work on it. */
+export interface CreationRequest {
+  id: string;
+  text: string;
+  status: RequestStatus;
+  created_at: string;
+  updated_at: string;
+  plan: Plan | null;
+  answered: Question[];
+  draft: Item | null;
+  reviews: { feedback: string; tried: string }[];
+  saved: string | null;
+  log: { at: string; step: string; message: string; detail: string }[];
+}
+
 export const LABEL: Record<Kind, { one: string; many: string }> = {
   agents: { one: 'agent', many: 'Agents' },
   skills: { one: 'skill', many: 'Skills' },

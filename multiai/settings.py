@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     catalog_dir: Path = ROOT  # Holds agents/, skills/, tools/ and mcp/.
     data_dir: Path = ROOT / 'data'  # App settings and conversations.
     allow_stdio_mcp: bool = True
+    # Who is asking, for creation requests: a header set by an authenticating proxy, e.g. X-Forwarded-User.
+    # Empty: everyone is the same local user. Set it only if that proxy is the only way in, or anyone can be anyone.
+    user_header: str = ''
     compact_after_tokens: int = Field(default=400_000, ge=1000)  # Older chat messages become a summary.
     theme: str = 'winter'  # For browsers that have not picked one. The themes are in frontend/src/themes/.
     log_level: Literal['debug', 'info', 'warning', 'error'] = 'info'

@@ -47,9 +47,12 @@ class McpConnector:
         return MCPToolset(transport, id=server.name, init_timeout=CONNECT_SECONDS, read_timeout=60)
 
     @asynccontextmanager
-    async def open(self, item: McpServer) -> AsyncIterator[AbstractToolset[Any]]:
+    async def open(self, item: McpServer, *, read_only: bool = False) -> AsyncIterator[AbstractToolset[Any]]:
         async with self._toolset(item) as toolset:
-            yield toolset.prefixed(item.name)  # Two servers may offer tools with the same name.
+            shown: AbstractToolset[Any] = toolset
+            if read_only:  # Only the tools the server declares read-only (MCP `readOnlyHint`).
+                shown = toolset.filtered(lambda _, tool: bool(tool.annotations and tool.annotations.read_only))
+            yield shown.prefixed(item.name)  # Two servers may offer tools with the same name.
 
     async def list_tools(self, server: McpServer) -> list[dict[str, Any]]:
         async with self._toolset(server) as toolset:

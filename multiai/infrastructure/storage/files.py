@@ -89,6 +89,40 @@ class FileSettingsRepository:
         _write(self.path, settings.model_dump_json(indent=2))
 
 
+class FileRequestRepository:
+    """One JSON file per creation request."""
+
+    def __init__(self, directory: Path):
+        self.directory = directory
+
+    def _path(self, id: str) -> Path:
+        if not re.fullmatch(r'[a-f0-9]{32}', id):
+            raise Invalid('Invalid request id')
+        return self.directory / f'{id}.json'
+
+    def _all(self) -> list[models.CreationRequest]:
+        found = []
+        for path in self.directory.glob('*.json'):
+            try:
+                found.append(models.CreationRequest.model_validate_json(path.read_text(encoding='utf-8')))
+            except ValueError as error:
+                log.warning('Skipping invalid file %s: %s', path, error)
+        return sorted(found, key=lambda r: r.created_at, reverse=True)
+
+    async def get(self, id: str) -> models.CreationRequest | None:
+        path = self._path(id)
+        return models.CreationRequest.model_validate_json(path.read_text(encoding='utf-8')) if path.is_file() else None
+
+    async def save(self, request: models.CreationRequest) -> None:
+        _write(self._path(request.id), request.model_dump_json())
+
+    async def of(self, requester: str) -> list[models.CreationRequest]:
+        return [r for r in self._all() if r.requester == requester]
+
+    async def active(self) -> list[models.CreationRequest]:
+        return [r for r in self._all() if r.status in models.ACTIVE]
+
+
 class FileConversationRepository:
     """One JSON file per conversation."""
 

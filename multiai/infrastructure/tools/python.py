@@ -118,7 +118,8 @@ class PythonToolsetFactory:
         self.sandbox = sandbox
 
     @asynccontextmanager
-    async def open(self, item: Tool) -> AsyncIterator[FunctionToolset[Any]]:
+    async def open(self, item: Tool, *, read_only: bool = False) -> AsyncIterator[FunctionToolset[Any]]:
+        # Always read-only: the code can only make GET requests, and has no files or processes.
         async def call(**args: Any) -> Any:
             result = await self.sandbox.run(item, args)
             if not result.ok:

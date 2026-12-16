@@ -3,14 +3,24 @@ import { api, COORDINATOR, tint, type AppState, type Kind } from '../api';
 import { Activity } from '../Activity';
 import { Raccoon } from '../mascot/Raccoon';
 import { Thread } from '../Thread';
-import { asHistory, useTurns, type Turn } from '../turns';
+import { asHistory, useTurns, type Chat, type Turn } from '../turns';
 import { json, parseJson, toItem, type Form } from './form';
 
+interface Props {
+  kind: Kind;
+  form: Form;
+  state: AppState;
+  agent?: string; // Which agent tries a skill, tool or server at first. Empty: a test agent.
+  via?: 'direct' | 'team'; // Who is talked to at first.
+  chat?: Chat; // For a parent that needs the conversation too.
+}
+
 /** Try the draft as it is in the form, without saving it. */
-export function Tester({ kind, form, state }: { kind: Kind; form: Form; state: AppState }) {
-  const chat = useTurns();
-  const [via, setVia] = useState<'direct' | 'team'>('direct');
-  const [agent, setAgent] = useState('');
+export function Tester({ kind, form, state, chat: shared, ...initial }: Props) {
+  const own = useTurns();
+  const chat = shared ?? own;
+  const [via, setVia] = useState(initial.via ?? 'direct');
+  const [agent, setAgent] = useState(initial.agent ?? '');
   const [inspected, setInspected] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
   const turn: Turn | undefined = chat.turns.find((t) => t.id === inspected);

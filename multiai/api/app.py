@@ -11,7 +11,7 @@ from .. import bootstrap
 from ..domain.errors import DomainError, NotFound
 from ..domain.ports import ModelProvider
 from ..settings import ROOT, Settings
-from .routes import catalog, chat, studio
+from .routes import catalog, chat, requests, studio
 from .security import secure
 
 DIST = ROOT / 'frontend' / 'dist'
@@ -33,7 +33,7 @@ def create_app(config: Settings | None = None, provider: ModelProvider | None = 
     async def domain_error(_: Request, error: DomainError) -> JSONResponse:
         return JSONResponse({'detail': str(error)}, 404 if isinstance(error, NotFound) else 422)
 
-    for module in (catalog, chat, studio):
+    for module in (catalog, chat, requests, studio):
         app.include_router(module.router)
 
     if DIST.is_dir():
